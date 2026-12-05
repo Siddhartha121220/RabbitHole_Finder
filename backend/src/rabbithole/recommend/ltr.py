@@ -86,8 +86,9 @@ def train(
     n_valid: int = 600,
 ) -> tuple[lgb.Booster, dict[str, float]]:
     splits = lab.community_splits(catalog)
-    tq = lab.sample_queries(catalog, t, splits["train"], n_train, seed=21)
-    vq = lab.sample_queries(catalog, t, splits["valid"], n_valid, seed=22)
+    top = settings.eval_label_top
+    tq = lab.sample_queries(catalog, t, splits["train"], n_train, seed=21, top_n=top)
+    vq = lab.sample_queries(catalog, t, splits["valid"], n_valid, seed=22, top_n=top)
     log.info("ltr queries: %d train, %d valid", len(tq), len(vq))
     xt, yt, gt = dataset(catalog, tq, settings)
     xv, yv, gv = dataset(catalog, vq, settings)

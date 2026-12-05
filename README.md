@@ -4,7 +4,7 @@
 
 Most recommenders optimise for *more of the same*. This one optimises for **your next obsession**: a topic close enough to feel approachable, far enough to feel like a discovery, and deep enough to keep you busy for weeks. Every signal comes from how millions of people actually move through Wikipedia ([Wikimedia clickstream](https://meta.wikimedia.org/wiki/Research:Wikipedia_clickstream)), not from guesses.
 
-**Status:** in active development. Phases 0–8 (tooling, data ingestion, EDA, click graph and communities, embeddings, vector database, map coordinates, rabbit-holeness score, recommender v1, offline evaluation, the FastAPI service, grounded RAG trails and the web app) are done (the paid LLM faithfulness run is pending); the rest is specified and being built phase by phase. See [Project status](#project-status).
+**Status:** in active development. Phases 0–9 (tooling, data ingestion, EDA, click graph and communities, embeddings, vector database, map coordinates, rabbit-holeness score, recommender v1, offline evaluation, the FastAPI service, grounded RAG trails the web app, the FULL dataset and the LTR ranker) are done (the paid LLM faithfulness run is pending); the rest is specified and being built phase by phase. See [Project status](#project-status).
 
 ---
 
@@ -182,7 +182,7 @@ More charts in [reports/figures/](reports/figures/) and the EDA notebook [notebo
 | 6 | FastAPI service | ✅ done |
 | 7 | RAG trails | ✅ built (LLM faithfulness run pending an API key) |
 | 8 | Next.js frontend with deck.gl map | ✅ done |
-| 9 | FULL dataset and learning-to-rank v2 | ⏳ LTR v2 built and working on DEV (`rabbithole train-ltr`, `RECOMMENDER=v2`); FULL build on Kaggle in progress |
+| 9 | FULL dataset and learning-to-rank v2 | ✅ done: FULL = 654k articles, 3.2k eligible rabbit holes; LTR v2 NDCG@5 0.63 vs 0.22 nearest neighbour and 0.06 heuristic v1 ([RESULTS](docs/RESULTS.md)) |
 | 10 | Deploy, user study, write-up | planned |
 
 Detailed checklist: [docs/TASKS.md](docs/TASKS.md). Every design choice, including what was rejected and why: [docs/DECISIONS.md](docs/DECISIONS.md).

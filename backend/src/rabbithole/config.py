@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     goldilocks_sigma: float = 0.12
     mmr_lambda: float = 0.7
     eval_queries: int = 500
+    eval_label_top: int = 20  # only a query's top-N communities by future walk mass are relevant
     # API (ARCHITECTURE §5).
     frontend_origin: str = "http://localhost:3000"
     trail_rate_per_minute: int = 10

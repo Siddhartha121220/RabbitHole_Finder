@@ -200,7 +200,8 @@ def report(
     lines = [
         f"# Offline evaluation — {meta['date']} ({str(meta['mode']).upper()})\n",
         f"Feature month {meta['feature_month']}; labels from {meta['label_months']} "
-        f"(3-step random walk, 1-hop mass excluded, graded 0-3). "
+        f"(3-step random walk, 1-hop mass excluded; the top "
+        f"{meta['label_top']} communities by mass are graded 1-3). "
         f"{meta['queries']} test queries from {meta['test_communities']} held-out seed "
         f"communities; {meta['catalog']} eligible communities. "
         f"Mean [95% bootstrap CI, {meta['bootstrap']} resamples]. "
@@ -270,7 +271,9 @@ def run(
         pl.read_parquet(processed_dir / "label_edges.parquet"), len(catalog.titles)
     )
     test = lab.community_splits(catalog)["test"]
-    queries = lab.sample_queries(catalog, t, test, settings.eval_queries)
+    queries = lab.sample_queries(
+        catalog, t, test, settings.eval_queries, top_n=settings.eval_label_top
+    )
     results = evaluate(catalog, queries, settings)
     summary = summarise(results, len(catalog.community_ids), settings.eval_bootstrap)
 
@@ -285,6 +288,7 @@ def run(
         "mode": settings.dataset_mode,
         "feature_month": feature_month,
         "label_months": ",".join(label_months),
+        "label_top": settings.eval_label_top,
         "queries": len(queries),
         "test_communities": len(test),
         "catalog": len(catalog.community_ids),

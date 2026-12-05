@@ -55,15 +55,27 @@ def grade(mass: np.ndarray) -> np.ndarray:
     return out
 
 
-def relevance(catalog: Catalog, t: csr_matrix, seeds: list[int]) -> dict[int, int]:
-    """Graded relevance for every eligible community outside the seeds' communities."""
+def grade_top(mass: np.ndarray, top_n: int) -> np.ndarray:
+    """Only the top_n communities by mass count: thirds of that list get grades 3, 2, 1, the
+    rest 0. Needed at scale: a 3-step walk through hub articles reaches most of a large
+    catalog, and tertiles of that mass would call two thirds of all communities relevant."""
+    out = np.zeros(len(mass), dtype=int)
+    order = np.argsort(-mass, kind="stable")[:top_n]
+    order = order[mass[order] > 0]
+    out[order] = 3 - np.minimum(2, np.arange(len(order)) * 3 // top_n)
+    return out
+
+
+def relevance(catalog: Catalog, t: csr_matrix, seeds: list[int], top_n: int = 0) -> dict[int, int]:
+    """Graded relevance for every eligible community outside the seeds' communities.
+    top_n > 0 limits relevance to the top_n communities by mass; 0 = tertiles of all mass."""
     mass = walk_mass(t, seeds)
     ids = catalog.community_ids
     # Community mass = sum over member articles (non-eligible communities are dropped).
     per = np.bincount(catalog.article_community, weights=mass, minlength=int(ids.max()) + 1)
     seed_comms = set(catalog.article_community[seeds].tolist())
     cand = [int(c) for c in ids.tolist() if c not in seed_comms]
-    grades = grade(per[cand])
+    grades = grade_top(per[cand], top_n) if top_n else grade(per[cand])
     return dict(zip(cand, grades.tolist(), strict=True))
 
 
@@ -81,6 +93,7 @@ def sample_queries(
     n: int,
     seed: int = 13,
     max_tries: int = 50,
+    top_n: int = 0,
 ) -> list[Query]:
     """n seed sets of 1-3 articles from one community each; sets whose future walk reaches no
     relevant (grade >= 2) community are skipped, since they cannot be scored."""
@@ -96,7 +109,7 @@ def sample_queries(
             continue
         size = int(rng.integers(1, 4))
         seeds = rng.choice(members, size=min(size, len(members)), replace=False).tolist()
-        rel = relevance(catalog, t, seeds)
+        rel = relevance(catalog, t, seeds, top_n)
         if max(rel.values(), default=0) >= 2:
             queries.append(Query(seeds, rel))
     return queries

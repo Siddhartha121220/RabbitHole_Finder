@@ -131,3 +131,14 @@ def test_ltr_features_match_names() -> None:
     x = ltr.features(Cat(), c, 2)  # type: ignore[arg-type]
     assert x.shape == (n, len(ltr.FEATURES))
     assert (x[:, ltr.FEATURES.index("n_seeds")] == 2).all()
+
+
+def test_grade_top_limits_relevance_to_top_n() -> None:
+    import numpy as np
+
+    from rabbithole.eval.labels import grade_top
+
+    mass = np.array([0.0, 5.0, 1.0, 4.0, 3.0, 2.0, 0.5])
+    g = grade_top(mass, 3)
+    assert g.tolist() == [0, 3, 0, 2, 1, 0, 0]  # top 3 by mass: thirds -> 3, 2, 1
+    assert (g > 0).sum() == 3
