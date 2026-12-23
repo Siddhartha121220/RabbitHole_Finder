@@ -11,20 +11,24 @@ FIELDS = ["community_id", "label", "rating"]
 SCALE = 7  # 1 = not at all ... 7 = absolutely; 7 points give more spread than 5 for Spearman
 
 
+ABBREV = r"(?:^|[\s(])(?:[A-Z]|Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr)\.$"  # initial or title before the period
+
+
 def first_sentence(text: str | None, max_chars: int = 200) -> str:
     """Opening sentence of a lead, shortened for one-line display.
 
-    Splits at ". " + capital letter, but never inside parentheses, so the "(transl. ...)"
-    and "(lit. ...)" asides in Wikipedia leads stay whole.
-    ponytail: "J. P. Morgan" outside parentheses can still cut early; fine for a hint line.
+    Splits at ". " + capital letter, but never inside parentheses (so the "(transl. ...)"
+    asides stay whole) and never after an initial or title ("W. P. Kinsella", "Dr. Who").
+    Empty brackets left by stripped pronunciations, "( ; born 1967)", are tidied.
     """
     if not text:
         return ""
-    text = text.strip()
+    text = re.sub(r"\(\s*[;,]\s*", "(", text.strip())  # "( ; born" -> "(born"
+    text = re.sub(r"\s*\(\s*\)", "", text)  # "( )" -> nothing
     sentence = text
     for m in re.finditer(r"(?<=[.!?])\s+(?=[A-Z])", text):
         head = text[: m.start()]
-        if head.count("(") <= head.count(")"):
+        if head.count("(") <= head.count(")") and not re.search(ABBREV, head):
             sentence = head
             break
     return sentence if len(sentence) <= max_chars else sentence[: max_chars - 1].rstrip() + "…"

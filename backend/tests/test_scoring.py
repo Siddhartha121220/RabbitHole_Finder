@@ -97,3 +97,14 @@ def test_first_sentence() -> None:
     assert labels.first_sentence(None) == ""
     film = "Adipurush (transl. First man) is a 2023 film. It was panned."
     assert labels.first_sentence(film) == "Adipurush (transl. First man) is a 2023 film."
+    initials = "Field of Dreams is a film based on novelist W. P. Kinsella. It won awards."
+    assert (
+        labels.first_sentence(initials)
+        == "Field of Dreams is a film based on novelist W. P. Kinsella."
+    )
+    assert labels.first_sentence("C. B. Bucknor (born 1936) is an umpire. He retired.") == (
+        "C. B. Bucknor (born 1936) is an umpire."
+    )
+    assert labels.first_sentence("Paul Giamatti ( ; born June 6, 1967) is an actor. More.") == (
+        "Paul Giamatti (born June 6, 1967) is an actor."
+    )
