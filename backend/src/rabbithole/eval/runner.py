@@ -60,8 +60,9 @@ def systems(catalog: Catalog, settings: Settings) -> dict[str, System]:
             return lambda c: ltr.rank(model, catalog, c, c.n_seeds, K_LIST, sigma=sigma, **kw)  # type: ignore[arg-type]
 
         systems_["LTR v2"] = v2(lam=None, band=False)
-        systems_["LTR v2 + band + MMR"] = v2(lam=lam)
         systems_["LTR v2 + MMR, no band"] = v2(lam=lam, band=False)
+        for sur in (0.0, 0.5, 1.0):  # the serving configuration at three slider positions
+            systems_[f"LTR v2 + band + MMR, surprise {sur:g}"] = v2(lam=lam, surprise=sur)
     return systems_
 
 
@@ -227,8 +228,8 @@ def report(
         ("Heuristic v1 + MMR", "v1 + MMR, no rh_score"),
         ("Heuristic v1 + MMR", "v1 + MMR, no bridge"),
         ("LTR v2", "Heuristic v1"),
-        ("LTR v2 + band + MMR", "Heuristic v1 + MMR"),
-        ("LTR v2 + band + MMR", "Nearest neighbour"),
+        ("LTR v2 + band + MMR, surprise 0.5", "Heuristic v1 + MMR"),
+        ("LTR v2 + band + MMR, surprise 0.5", "Nearest neighbour"),
     ]:
         if a not in by or b not in by:
             continue

@@ -1,5 +1,6 @@
 """What the API loads once at startup and shares across requests."""
 
+import logging
 from dataclasses import dataclass
 
 import lightgbm as lgb
@@ -10,6 +11,8 @@ from rabbithole.embed.embeddings import Encoder, load_model
 from rabbithole.llm.provider import LLMProvider, make_provider
 from rabbithole.recommend import catalog as cat
 from rabbithole.recommend import ltr
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -36,5 +39,13 @@ def load_services(settings: Settings, engine: Engine) -> Services:
     processed = settings.data_dir / "processed" / settings.dataset_mode
     encoder = load_model(settings.embedding_model)
     encoder.encode(["warm up"])
-    model = ltr.load_model(settings) if settings.recommender == "v2" else None
+    model = None
+    if settings.recommender == "v2":
+        if ltr.model_path(settings).exists():
+            model = ltr.load_model(settings)
+        else:
+            log.warning(
+                "no LTR model at %s; serving heuristic v1 (run `rabbithole train-ltr`)",
+                ltr.model_path(settings),
+            )
     return Services(settings, engine, cat.load(processed), encoder, make_provider(settings), model)

@@ -122,6 +122,9 @@ def scores(model: lgb.Booster, catalog: Catalog, cands: Candidates, n_seeds: int
     return np.asarray(model.predict(features(catalog, cands, n_seeds)))
 
 
+POOL = 10  # the slider chooses among the model's best POOL communities; see DECISIONS.md
+
+
 def rank(
     model: lgb.Booster,
     catalog: Catalog,
@@ -132,17 +135,23 @@ def rank(
     sigma: float = 0.12,
     lam: float | None = 0.7,
     band: bool = True,
+    pool: int = POOL,
 ) -> list[int]:
-    """LTR score (as a 0..1 percentile) reweighted by the Goldilocks band, then MMR.
-    The band only down-weights (x0.5..1), so the surprise slider steers the list without
-    overriding what readers actually wander into."""
-    s = ranker.percentile(scores(model, catalog, cands, n_seeds)) + 0.05
+    """The model's `pool` best communities, re-ordered by the user's surprise setting
+    (half model rank, half Goldilocks band), then MMR. Without `band`: pure model order.
+    Restricting the band to the model's top group keeps recall@10 intact; a band applied to
+    all 200 candidates collapsed accuracy (NDCG@5 0.62 -> 0.14) for no gain in novelty."""
+    pct = ranker.percentile(scores(model, catalog, cands, n_seeds))
+    top = np.argsort(-pct, kind="stable")[: pool if band else len(pct)]
+    s = pct[top] + 0.05
     if band:
-        g = ranker.goldilocks(ranker.percentile(cands.sem_dist), surprise, sigma)
-        s = s * (0.5 + 0.5 * g)
+        g = ranker.goldilocks(ranker.percentile(cands.sem_dist)[top], surprise, sigma)
+        s = 0.5 * pct[top] + 0.5 * g + 0.05
     if lam is None:
-        return ranker.top_k(s, k)
-    return ranker.mmr(s, catalog.centroids[cands.idx], k, lam)
+        order = ranker.top_k(s, k)
+    else:
+        order = ranker.mmr(s, catalog.centroids[cands.idx[top]], k, lam)
+    return top[order].tolist()
 
 
 def importances(model: lgb.Booster) -> dict[str, float]:
