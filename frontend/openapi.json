@@ -163,7 +163,7 @@
      "rabbit holes"
     ],
     "summary": "Trail",
-    "description": "Reading trail, gentle to deep: retrieval over the community's passages, an LLM picks\nand explains 5-7 steps from the retrieved ids only (template trail without an API key or\nwhen the output fails validation). Cached per (community, seeds, interests, model).",
+    "description": "Reading trail as a chain of real links (each page linked from the one before, captioned\nfrom the pages' own text); gentle -> deep over the community's best-known pages when no\nchain exists. An LLM rewrites captions only from retrieved passages; links always come\nfrom our article table. Cached per (community, seeds, interests, model).",
     "operationId": "trail_rabbit_holes__community_id__trail_post",
     "parameters": [
      {

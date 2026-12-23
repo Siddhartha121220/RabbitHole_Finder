@@ -66,6 +66,7 @@ FULL = 653,540 articles, 3,218 eligible communities (Leiden resolution 80, picke
 _TBD (Phase 4)._
 
 ## RAG trail evaluation
+- **Trails as chains of real links (FULL, 100 random rabbit holes, template captions).** A chain could be built for 80 of 100 (the rest fall back to the gentle → deep trail). Every hop is a link readers click, against 14% of consecutive steps in the old trail. 78% of hops (365/469) are explained by an actual sentence from one of the two pages. Honest caveat: linked pages are a little closer in meaning than the old, unconnected steps (mean 1 - cosine 0.38 vs 0.44), so "surprise" here means an unexpected but real connection, not a random jump. Example: Norah Jones → Shubhendra Shankar (half-brother) → Ali Akbar Khan (his uncle) → Maihar → Allauddin Khan → Annapurna Devi.
 - **Link validity: 100% by construction and in tests.** The LLM never sees URLs; invented ids, duplicates and cross-article chunk citations are dropped (`tests/test_api.py`).
 - **Faithfulness (LLM judge) and judge-vs-human agreement: pending.** Run `rabbithole judge-trails --n 50` (needs `ANTHROPIC_API_KEY`, ≈ $1), then fill `reports/trail_check.csv` and run `rabbithole judge-trails --agreement`.
 

@@ -4,6 +4,7 @@ Whatever the LLM returns, only article ids from the retrieved candidate set surv
 titles and URLs are attached here from the articles table.
 """
 
+import itertools
 from dataclasses import dataclass
 
 import numpy as np
@@ -11,7 +12,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from rabbithole.config import Settings
-from rabbithole.db.models import Article, Community
+from rabbithole.db.models import Article, Chunk, Community
 from rabbithole.embed.embeddings import Encoder, embed_query
 from rabbithole.llm.provider import (
     CandidateArticle,
@@ -22,6 +23,9 @@ from rabbithole.llm.provider import (
     TrailRequest,
     Usage,
 )
+from rabbithole.rag.chain import clean, connection, walk
+from rabbithole.recommend.catalog import Catalog
+from rabbithole.scoring.labels import first_sentence
 
 N_CANDIDATES = 30
 N_CHUNKS = 12
@@ -115,6 +119,88 @@ def validate(
     return steps[:MAX_STEPS]
 
 
+def chain_trail(
+    db: Session,
+    community: Community,
+    interests: list[str],
+    seed_ids: set[int],
+    bridge_ids: list[int],
+    provider: LLMProvider,
+    catalog: Catalog,
+) -> BuiltTrail | None:
+    """A chain of real links from where the reader enters the rabbit hole (the end of the
+    bridge path, else its central article). None if the links run out before MIN_STEPS."""
+    start = community.central_article_id
+    if bridge_ids and bridge_ids[-1] not in seed_ids:
+        entry = bridge_ids[-1]
+        inside = 0 <= entry < len(catalog.article_community)
+        if inside and int(catalog.article_community[entry]) == community.id:
+            start = entry
+    if start >= len(catalog.article_community):  # page not in the loaded graph
+        return None
+    rows = db.execute(select(Article.id, Article.views).where(Article.community_id == community.id))
+    views = {int(i): float(v) for i, v in rows}
+    cache: dict[int, list[tuple[int, str]]] = {}
+
+    def chunks_of(aid: int) -> list[tuple[int, str]]:
+        if aid not in cache:
+            rows = db.execute(
+                select(Chunk.id, Chunk.text).where(Chunk.article_id == aid).order_by(Chunk.ord)
+            )
+            cache[aid] = [(int(cid), body) for cid, body in rows]
+        return cache[aid]
+
+    ids = walk(catalog, start, community.id, views, MAX_STEPS, chunks_of)
+    if len(ids) < MIN_STEPS:
+        return None
+    arts = {a.id: a for a in db.scalars(select(Article).where(Article.id.in_(ids)))}
+    chunks = {i: chunks_of(i) for i in ids}
+
+    # Template captions: grounded in the pages' own sentences, no LLM needed.
+    first = arts[ids[0]]
+    opening = first.lead_text or (clean(chunks[first.id][0][1]) if chunks[first.id] else "")
+    captions: list[tuple[str, int | None]] = [
+        (first_sentence(opening, max_chars=220) or first.title.replace("_", " "), None)
+    ]
+    for a, b in itertools.pairwise(ids):
+        captions.append(connection(arts[a].title, chunks[a], arts[b].title, chunks[b]))
+    intro = f"A chain of real links into {community.label}: each page leads to the next."
+    template = TemplateProvider()
+    usage, model, reason = Usage(template.name), template.name, None
+    used = {cid for _, cid in captions if cid is not None}
+    context = [
+        RetrievedChunk(cid, aid, arts[aid].title, body)
+        for aid in ids
+        for i, (cid, body) in enumerate(chunks[aid])
+        if i == 0 or cid in used
+    ]
+
+    if provider.name != template.name:
+        request = TrailRequest(
+            community.label,
+            interests,
+            [CandidateArticle(i, arts[i].title, arts[i].lead_text or "") for i in ids],
+            chain=True,
+        )
+        draft, usage = provider.generate_trail(request, context)
+        owner = {c.chunk_id: c.article_id for c in context}
+        got = {st.article_id: st for st in draft.steps if st.why.strip()}
+        n_llm = 0
+        for k, aid in enumerate(ids):
+            st = got.get(aid)
+            ok_owners = {aid} if k == 0 else {aid, ids[k - 1]}
+            if st and st.chunk_id is not None and owner.get(st.chunk_id) in ok_owners:
+                captions[k] = (st.why.strip(), st.chunk_id)
+                n_llm += 1
+        if n_llm:
+            model, intro = provider.name, draft.intro.strip() or intro
+        if n_llm < len(ids):
+            reason = f"{len(ids) - n_llm} of {len(ids)} captions from the template"
+
+    steps = [Step(arts[i], why, cid) for i, (why, cid) in zip(ids, captions, strict=True)]
+    return BuiltTrail(intro, steps, model, usage, reason, context)
+
+
 def build_trail(
     db: Session,
     community: Community,
@@ -124,7 +210,14 @@ def build_trail(
     provider: LLMProvider,
     encoder: Encoder,
     settings: Settings,
+    catalog: Catalog | None = None,
 ) -> BuiltTrail:
+    """The chain of links when the graph allows one (needs the catalog), otherwise the
+    gentle -> deep trail over the community's best-known articles."""
+    if catalog is not None:
+        chained = chain_trail(db, community, interests, seed_ids, bridge_ids, provider, catalog)
+        if chained is not None:
+            return chained
     ordered = gentle_to_deep(candidates(db, community, seed_ids, bridge_ids))
     template = TemplateProvider()
 

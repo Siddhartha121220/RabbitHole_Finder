@@ -26,7 +26,7 @@ log = logging.getLogger("rabbithole.api")
 router = APIRouter()
 HOLES: list[str | Enum] = ["rabbit holes"]
 # Bump when trail building changes, so cached trails from older logic are not served.
-TRAIL_CACHE_VERSION = "v:2"
+TRAIL_CACHE_VERSION = "v:3"
 
 
 def services(request: Request) -> Services:
@@ -217,9 +217,10 @@ def rabbit_hole(community_id: int, svc: Svc) -> s.RabbitHoleDetail:
 
 @router.post("/rabbit-holes/{community_id}/trail", response_model=s.TrailOut, tags=HOLES)
 def trail(community_id: int, body: s.TrailIn, request: Request, svc: Svc) -> s.TrailOut:
-    """Reading trail, gentle to deep: retrieval over the community's passages, an LLM picks
-    and explains 5-7 steps from the retrieved ids only (template trail without an API key or
-    when the output fails validation). Cached per (community, seeds, interests, model)."""
+    """Reading trail as a chain of real links (each page linked from the one before, captioned
+    from the pages' own text); gentle -> deep over the community's best-known pages when no
+    chain exists. An LLM rewrites captions only from retrieved passages; links always come
+    from our article table. Cached per (community, seeds, interests, model)."""
     client = request.client.host if request.client else "unknown"
     if not request.app.state.trail_limiter.allow(client):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too many trail requests")
@@ -248,6 +249,7 @@ def trail(community_id: int, body: s.TrailIn, request: Request, svc: Svc) -> s.T
             svc.llm,
             svc.encoder,
             svc.settings,
+            svc.catalog,
         )
         out = s.TrailOut(
             rabbit_hole_id=community_id,

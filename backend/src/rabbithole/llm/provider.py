@@ -36,7 +36,8 @@ class RetrievedChunk:
 class TrailRequest:
     rabbit_hole: str  # community label
     interests: list[str]
-    articles: list[CandidateArticle]  # suggested order: gentle -> deep
+    articles: list[CandidateArticle]  # suggested order: gentle -> deep (or the fixed chain)
+    chain: bool = False  # True: articles are a chain of links, explain each hop
 
 
 class DraftStep(BaseModel):
@@ -116,6 +117,21 @@ Return 5 to 7 steps, ordered from easy entry points to deeper material. For each
   passage allows; never invent facts, dates or names that are not in the passage.
 intro: one sentence introducing the trail. Do not write URLs anywhere."""
 
+CHAIN_SYSTEM = """You write the captions for a Wikipedia rabbit-hole trail. The trail is a
+fixed chain of pages; each page is linked from the one before it, and readers really click
+these links. You also get numbered text passages from those pages.
+
+Return one step per page, in the given order, with the same article ids. For each step:
+- article_id: the page's id.
+- chunk_id: the passage your caption is based on. It must belong to this page or, from the
+  second step on, to the page just before it.
+- why: under 35 words. For the first page, why it is a good way in. For every later page,
+  the surprising but true connection from the previous page to this one, as a curious
+  friend would say it ("The film's ghostly ballplayer was a real outfielder, banned after
+  the 1919 World Series."). Use only facts stated in the passage; never invent names,
+  dates or events. Do not write URLs.
+intro: one sentence that teases where the chain ends up."""
+
 # Models that accept server-side refusal fallbacks ("default" routing); Haiku does not.
 FALLBACK_MODELS = {"claude-opus-5-5", "claude-opus-5", "claude-fable-5-1", "claude-sonnet-5-5"}
 
@@ -162,13 +178,18 @@ def structured_call(
 def trail_prompt(request: TrailRequest, context: list[RetrievedChunk]) -> str:
     """Ids and text only. Titles are given so the model can reason, URLs are not."""
     articles = "\n".join(f"[article {a.id}] {a.title.replace('_', ' ')}" for a in request.articles)
+    order = (
+        "Trail, in order (each page links to the next)"
+        if request.chain
+        else ("Candidate articles, gentle -> deep")
+    )
     passages = "\n\n".join(
         f"[chunk {c.chunk_id} | article {c.article_id}]\n{c.text}" for c in context
     )
     return (
         f"Topic cluster: {request.rabbit_hole}\n"
         f"Reader's interests: {', '.join(request.interests) or '(none given)'}\n\n"
-        f"Candidate articles, gentle -> deep:\n{articles}\n\nPassages:\n{passages}"
+        f"{order}:\n{articles}\n\nPassages:\n{passages}"
     )
 
 
@@ -190,7 +211,11 @@ class AnthropicProvider:
         self, request: TrailRequest, context: list[RetrievedChunk]
     ) -> tuple[TrailDraft, Usage]:
         data, usage = structured_call(
-            self.client, self.name, TRAIL_SYSTEM, trail_prompt(request, context), TRAIL_SCHEMA
+            self.client,
+            self.name,
+            CHAIN_SYSTEM if request.chain else TRAIL_SYSTEM,
+            trail_prompt(request, context),
+            TRAIL_SCHEMA,
         )
         try:
             return TrailDraft.model_validate(data or {"steps": []}), usage

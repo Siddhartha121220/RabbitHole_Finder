@@ -89,9 +89,10 @@ export interface paths {
         put?: never;
         /**
          * Trail
-         * @description Reading trail, gentle to deep: retrieval over the community's passages, an LLM picks
-         *     and explains 5-7 steps from the retrieved ids only (template trail without an API key or
-         *     when the output fails validation). Cached per (community, seeds, interests, model).
+         * @description Reading trail as a chain of real links (each page linked from the one before, captioned
+         *     from the pages' own text); gentle -> deep over the community's best-known pages when no
+         *     chain exists. An LLM rewrites captions only from retrieved passages; links always come
+         *     from our article table. Cached per (community, seeds, interests, model).
          */
         post: operations["trail_rabbit_holes__community_id__trail_post"];
         delete?: never;
