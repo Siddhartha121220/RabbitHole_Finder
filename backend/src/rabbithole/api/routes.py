@@ -268,16 +268,18 @@ def trail(community_id: int, body: s.TrailIn, request: Request, svc: Svc) -> s.T
                 "fallback_reason": built.fallback_reason,
             },
         )
-        # Cache under the configured provider, so a fallback is not retried on every call.
-        db.add(
-            Trail(
-                community_id=community_id,
-                seed_key=key,
-                model=svc.llm.name,
-                payload=out.model_dump(),
+        # Cache under the configured provider, so a rejected draft is not retried on every
+        # call. A failed call (no credit, outage) is not cached: it should work once fixed.
+        if "error" not in built.usage.extra:
+            db.add(
+                Trail(
+                    community_id=community_id,
+                    seed_key=key,
+                    model=svc.llm.name,
+                    payload=out.model_dump(),
+                )
             )
-        )
-        db.commit()
+            db.commit()
     return out
 
 

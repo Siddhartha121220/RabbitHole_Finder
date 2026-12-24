@@ -210,13 +210,19 @@ class AnthropicProvider:
     def generate_trail(
         self, request: TrailRequest, context: list[RetrievedChunk]
     ) -> tuple[TrailDraft, Usage]:
-        data, usage = structured_call(
-            self.client,
-            self.name,
-            CHAIN_SYSTEM if request.chain else TRAIL_SYSTEM,
-            trail_prompt(request, context),
-            TRAIL_SCHEMA,
-        )
+        import anthropic
+
+        try:
+            data, usage = structured_call(
+                self.client,
+                self.name,
+                CHAIN_SYSTEM if request.chain else TRAIL_SYSTEM,
+                trail_prompt(request, context),
+                TRAIL_SCHEMA,
+            )
+        except anthropic.APIError as exc:  # no credit, bad key, outage: serve the template
+            log.warning("LLM call failed: %s", exc)
+            return TrailDraft(steps=[]), Usage(self.name, extra={"error": str(exc)})
         try:
             return TrailDraft.model_validate(data or {"steps": []}), usage
         except ValidationError:

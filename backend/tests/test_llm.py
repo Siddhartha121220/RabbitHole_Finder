@@ -96,3 +96,19 @@ def test_cost_guard_and_kappa(tmp_path: Any) -> None:
         "judge_verdict,human_verdict\nsupported,supported\npartial,unsupported\nsupported,\n"
     )
     assert "agreement 50.0%" in trail_judge.agreement(sheet)
+
+
+def test_api_error_returns_empty_draft_so_the_trail_falls_back() -> None:
+    import anthropic
+    import httpx2
+
+    class Broken:
+        class beta:
+            class messages:
+                @staticmethod
+                def create(**kwargs: object) -> None:
+                    raise anthropic.APIConnectionError(request=httpx2.Request("POST", "http://x"))
+
+    provider = AnthropicProvider(get_settings(), client=Broken())
+    draft, usage = provider.generate_trail(TrailRequest("c", [], []), [])
+    assert draft.steps == [] and "error" in usage.extra
