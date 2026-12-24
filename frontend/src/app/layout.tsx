@@ -32,8 +32,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Header />
         <main className="mx-auto max-w-7xl px-4 pb-[89px] sm:px-[34px]">{children}</main>
         <footer className="mx-auto max-w-7xl px-4 pb-[34px] text-sm text-ink-soft sm:px-[34px]">
+          <p className="clear-lines w-fit">
           Built from Wikipedia clickstream data (CC0) and article text (CC BY-SA). Not affiliated with
           the Wikimedia Foundation.
+          </p>
         </footer>
       </body>
     </html>

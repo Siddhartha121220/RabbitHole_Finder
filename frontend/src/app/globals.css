@@ -16,6 +16,7 @@
   --glow: hsl(222 8% 34%);
   --shaft: hsl(42 8% 87%);
   --danger: hsl(222 13% 5%);
+  --pattern: invert(1);
   color-scheme: light;
 }
 
@@ -32,7 +33,8 @@
     --glow: hsl(42 21% 87%);
     --shaft: hsl(222 8% 13%);
     --danger: hsl(42 21% 97%);
-    color-scheme: dark;
+    --pattern: none;
+  color-scheme: dark;
   }
 }
 
@@ -48,6 +50,7 @@
   --glow: hsl(42 21% 87%);
   --shaft: hsl(222 8% 13%);
   --danger: hsl(42 21% 97%);
+  --pattern: none;
   color-scheme: dark;
 }
 
@@ -76,6 +79,22 @@ body {
   background-color: var(--surface);
   color: var(--ink);
   min-height: 100vh;
+}
+
+/* Text that sits on the moving pattern: a soft-edged patch of page colour behind it. */
+.clear-lines {
+  position: relative;
+  isolation: isolate;
+}
+.clear-lines::before {
+  content: "";
+  position: absolute;
+  inset: -8px -13px;
+  z-index: -1;
+  border-radius: 34px;
+  background: var(--surface);
+  filter: blur(8px);
+  opacity: 0.92;
 }
 
 .font-display {

@@ -38,7 +38,7 @@ export function Header() {
   );
   return (
     <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-[21px] sm:px-[34px]">
-      <Link href="/" className="flex items-center gap-2">
+      <Link href="/" className="clear-lines flex items-center gap-2">
         <svg width="34" height="22" viewBox="0 0 34 22" aria-hidden>
           <ellipse cx="17" cy="13" rx="16" ry="8" fill="var(--shaft)" />
           <ellipse cx="17" cy="11" rx="12" ry="5" fill="var(--glow)" opacity="0.25" />
@@ -46,7 +46,7 @@ export function Header() {
         </svg>
         <span className="whitespace-nowrap font-display text-lg max-sm:sr-only">Rabbit Hole Finder</span>
       </Link>
-      <nav className="flex items-center gap-4">
+      <nav className="clear-lines flex items-center gap-4">
         {link("/", "Find")}
         {link("/map", "Map")}
         <ThemeToggle />

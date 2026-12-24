@@ -2,16 +2,14 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { FOCAL, SPACING } from "@/lib/burrow";
+import { runShader } from "@/lib/shader";
 
 /** A ray-marched burrow in plain WebGL2 (no 3D library). `camera.current` is the depth to draw;
  *  a frame is only drawn when it changes. Without WebGL2 the parent's black shows through. */
 
-const VERT = `#version 300 es
-void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0,1); }`;
-
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 uRes, uCenter;
+uniform vec2 uRes;
 uniform float uZ, uTopics;
 out vec4 color;
 const float SPACING=${SPACING.toFixed(1)}, FOCAL=${FOCAL.toFixed(2)};
@@ -37,7 +35,7 @@ float wall(vec3 p){
   return 1.75-length(q)-n*.42-m*.1-strata-rim;
 }
 void main(){
-  vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y-uCenter;
+  vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;
   vec2 here=path(uZ);
   vec3 ro=vec3(here,uZ), rd=normalize(vec3(uv/FOCAL+(path(uZ+2.)-here)/2.,1.));
   float t=.1;
@@ -62,67 +60,12 @@ void main(){
   color=vec4(mix(dark,light,clamp(l,0.,1.)),1);
 }`;
 
-function compile(gl: WebGL2RenderingContext): WebGLProgram | null {
-  const program = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, src);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
-  console.error("tunnel shader:", gl.getProgramInfoLog(program));
-  return null;
-}
-
-export function Tunnel(props: { camera: RefObject<number>; topics?: number; centerX?: number }) {
-  const { camera, topics = 0, centerX = 0 } = props;
+/** `topics` rims are carved into the walls, one per stop of the film. */
+export function Tunnel({ camera, topics }: { camera: RefObject<number>; topics: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-
   useEffect(() => {
-    const canvas = ref.current;
-    const gl = canvas?.getContext("webgl2", { antialias: false, powerPreference: "low-power" });
-    const program = gl && compile(gl);
-    if (!canvas || !gl || !program) return;
-    gl.useProgram(program);
-    const at = (name: string) => gl.getUniformLocation(program, name);
-    const [res, center, z, count] = [at("uRes"), at("uCenter"), at("uZ"), at("uTopics")];
-    let frame = 0;
-    let drawn = "";
-    const draw = () => {
-      frame = requestAnimationFrame(draw);
-      const { clientWidth: w, clientHeight: h } = canvas;
-      // Soft rock does not need full resolution; about half a megapixel keeps laptops cool.
-      const k = Math.min(1, Math.sqrt(520_000 / Math.max(1, w * h)));
-      const [pw, ph] = [Math.round(w * k), Math.round(h * k)];
-      const state = `${camera.current} ${pw} ${ph}`;
-      if (state === drawn || !pw || !ph) return;
-      drawn = state;
-      if (canvas.width !== pw || canvas.height !== ph) {
-        canvas.width = pw;
-        canvas.height = ph;
-        gl.viewport(0, 0, pw, ph);
-      }
-      gl.uniform2f(res, pw, ph);
-      gl.uniform2f(center, (centerX * pw) / ph, 0);
-      gl.uniform1f(z, camera.current);
-      gl.uniform1f(count, topics);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
-    // Only animate while on screen.
-    const seen = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
-      if (entry?.isIntersecting) frame = requestAnimationFrame(draw);
-    });
-    seen.observe(canvas);
-    return () => {
-      seen.disconnect();
-      cancelAnimationFrame(frame);
-      gl.deleteProgram(program);
-    };
-  }, [camera, topics, centerX]);
-
+    // Soft rock does not need full resolution; about half a megapixel keeps laptops cool.
+    if (ref.current) return runShader(ref.current, FRAG, 520_000, () => ({ uZ: [camera.current], uTopics: [topics] }));
+  }, [camera, topics]);
   return <canvas ref={ref} aria-hidden className="absolute inset-0 h-full w-full" />;
 }
