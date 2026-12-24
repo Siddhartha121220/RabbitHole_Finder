@@ -121,3 +121,8 @@ Newest last. Each entry: what we chose, what we rejected, why.
 - **Hop choice:** greedy, not a full path search: at each page, score its in-community links by surprise (x2), click share and obscurity (percentiles), +3 if the page's text names the target. Greedy is explainable in one sentence and fast (one small query per step); a beam search could find better chains but was not needed to get 80% coverage. Rejected: forcing the chain to end at the central article (often made long detours through hubs).
 - **Captions without an LLM:** quote the sentence where the link lives (the earlier page naming the later one). It is grounded by construction and free, so the no-key experience improved too. The LLM, when present, rewrites captions but may only cite passages of the two pages involved; a bad caption falls back per step, not for the whole trail.
 - **Cache version bumped to v:3** so old cached trails are not served.
+
+## Free LLM option (OpenRouter)
+- **Why:** the Anthropic account has no API credit, and the project should be testable for free.
+- **How:** one `OpenAICompatibleProvider` (standard library HTTP, same prompts, schema and validation as Claude), used when `OPENROUTER_API_KEY` is set. Any OpenAI-style endpoint works via `OPENROUTER_BASE_URL`. Failed or empty replies show the quoted captions and are not cached.
+- **Observed limits:** the first choice (`z-ai/glm-5.3:free`) was rate-limited upstream on the first try, hence a fallback list. Of three real requests: one 429, one empty reply after 138 s, one good trail after 88 s. Caption faithfulness has not been judged for these models.

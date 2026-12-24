@@ -93,6 +93,8 @@ Retrieve the best chunks from the cluster's central articles, suggest a gentle-t
 
 **Chain of links:** the trail starts where the reader enters the rabbit hole and follows real links readers click, preferring the most surprising, less-known next page whose link the page's own text explains. On 100 random FULL rabbit holes, 80% get a chain and 78% of hops are explained by an actual sentence from the pages (the old trail linked only 14% of consecutive steps). Code: `rag/chain.py`.
 
+**Captions, free or paid:** set `OPENROUTER_API_KEY` in `.env` to use OpenRouter's free models (tried in the order of `OPENROUTER_MODEL`), or `ANTHROPIC_API_KEY` to use Claude. Free models can be slow (a first trail took about 90-140 s in testing) or rate-limited; then the quoted captions are shown. Finished trails are cached.
+
 ### 6. Evaluation (`make eval`)
 - **Labels from the future:** for each test query, where readers actually walked within 3 clicks of the seeds in the two *later* months (direct links excluded), graded 0–3. Test queries come from seed communities held out by a 60/20/20 split.
 - **Systems:** random, popularity, nearest neighbour, heuristic v1 (with and without MMR), LTR v2, plus ablations (no rh_score, no bridge) and a surprise sweep.
