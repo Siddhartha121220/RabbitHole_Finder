@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
 import { Header } from "@/components/Header";
 import "./globals.css";
 
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", style: ["normal", "italic"] });
 const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono" });
 
@@ -15,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4ede1" },
-    { media: "(prefers-color-scheme: dark)", color: "#17110c" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f3ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0c0e" },
   ],
 };
 
@@ -25,14 +24,14 @@ const THEME_SCRIPT = `try{var t=localStorage.getItem("rhf-theme");if(t==="light"
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${instrument.variable} ${plexMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${instrument.variable} ${plexMono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="strata font-sans antialiased">
+      <body className="font-sans antialiased">
         <Header />
-        <main className="mx-auto max-w-5xl px-4 pb-24 sm:px-6">{children}</main>
-        <footer className="mx-auto max-w-5xl px-4 pb-10 font-mono text-xs text-ink-soft sm:px-6">
+        <main className="mx-auto max-w-7xl px-4 pb-[89px] sm:px-[34px]">{children}</main>
+        <footer className="mx-auto max-w-7xl px-4 pb-[34px] text-sm text-ink-soft sm:px-[34px]">
           Built from Wikipedia clickstream data (CC0) and article text (CC BY-SA). Not affiliated with
           the Wikimedia Foundation.
         </footer>

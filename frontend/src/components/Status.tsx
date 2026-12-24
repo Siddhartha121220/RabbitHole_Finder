@@ -2,8 +2,8 @@ export function Loading({ label }: { label: string }) {
   return (
     <div role="status" aria-live="polite" className="flex items-center gap-3 py-8 text-ink-soft">
       <span className="relative inline-flex h-3 w-3">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lantern opacity-60" />
-        <span className="relative inline-flex h-3 w-3 rounded-full bg-lantern" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-glow opacity-60" />
+        <span className="relative inline-flex h-3 w-3 rounded-full bg-glow" />
       </span>
       <span className="font-mono text-sm">{label}</span>
     </div>

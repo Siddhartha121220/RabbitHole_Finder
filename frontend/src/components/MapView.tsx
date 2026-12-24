@@ -10,10 +10,10 @@ export type Seed = { x: number; y: number; title: string };
 type RGB = [number, number, number];
 
 // The map is always "underground" (dark canvas), so one palette serves both themes.
-const LOW: RGB = [92, 70, 50]; // shallow holes: packed earth
-const HIGH: RGB = [242, 184, 75]; // deep holes: lantern light
-const PICK: RGB = [229, 128, 73]; // recommended: rust ring
-const SEED: RGB = [99, 183, 158]; // your interests: moss glow
+const LOW: RGB = [70, 72, 78]; // shallow holes: dark rock
+const HIGH: RGB = [203, 200, 192]; // deep holes: pale
+const PICK: RGB = [255, 255, 255]; // recommended: white ring
+const SEED: RGB = [255, 255, 255]; // your interests: white dot in a halo
 const SCALE = 1000; // UMAP coords are 0..1
 
 const depthColor = (score: number | null): RGB => {
@@ -29,7 +29,10 @@ export default function MapView(props: {
   onSelect: (id: number) => void;
 }) {
   const picked = new Set(props.picked);
-  const labelled = props.points.filter((p) => picked.has(p.id) || p.size >= 150);
+  // Thousands of labels would cover the map: name the recommendations, else the largest holes.
+  const labelled = picked.size
+    ? props.points.filter((p) => picked.has(p.id))
+    : [...props.points].sort((a, b) => b.size - a.size).slice(0, 21);
   const layers = [
     new ScatterplotLayer<MapPoint>({
       id: "holes",

@@ -38,17 +38,17 @@ export function InterestInput({ value, onChange }: { value: string[]; onChange: 
 
   return (
     <div>
-      <label htmlFor={`${listId}-input`} className="font-mono text-xs uppercase tracking-widest text-ink-soft">
-        Things you already love <span className="normal-case tracking-normal">(1–5)</span>
+      <label htmlFor={`${listId}-input`} className="text-sm text-ink">
+        Things you already love <span className="text-ink-soft">(up to 5)</span>
       </label>
-      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-line bg-card p-2 focus-within:border-rust">
+      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-line bg-card p-2 focus-within:border-accent">
         {value.map((v) => (
-          <span key={v} className="flex items-center gap-1 rounded-full bg-moss/15 py-1 pl-3 pr-1 text-sm text-moss">
+          <span key={v} className="flex items-center gap-1 rounded-full bg-seed/15 py-1 pl-3 pr-1 text-sm text-seed">
             {v}
             <button
               type="button"
               onClick={() => onChange(value.filter((x) => x !== v))}
-              className="rounded-full px-1.5 hover:bg-moss/20"
+              className="rounded-full px-1.5 hover:bg-seed/20"
               aria-label={`Remove ${v}`}
             >
               ×

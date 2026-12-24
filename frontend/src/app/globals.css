@@ -1,51 +1,53 @@
 @import "tailwindcss";
 
-/* "Descending into a burrow": parchment and soil strata by day, a lantern-lit burrow by
-   night. Colours are tokens; components only use the semantic names below. */
+/* Black, greys and off-whites, from two rules.
+   180 degrees: every dark is tinted at hue 222, every light at its opposite on the wheel, 42.
+   Fibonacci: lightness steps are 3 5 8 13 21 34 for darks and 100 minus those for lights
+   (97 95 92 87 79 66); saturation is 5, 8, 13, 21 or 34. Spacing below reuses 8 13 21 34 55 89. */
 :root {
-  --surface: #f4ede1;
-  --surface-deep: #e4d4b8;
-  --card: #fbf7ef;
-  --ink: #2a1f14;
-  --ink-soft: #6b5843;
-  --line: #d6c4a6;
-  --rust: #a8481a;
-  --moss: #2f6b5a;
-  --lantern: #c98a1c;
-  --shaft: #3a2b1e;
-  --danger: #a3261b;
+  --surface: hsl(42 21% 95%);
+  --surface-deep: hsl(42 13% 87%);
+  --card: hsl(42 34% 98%);
+  --line: hsl(42 8% 79%);
+  --ink: hsl(222 8% 8%);
+  --ink-soft: hsl(222 5% 34%);
+  --accent: hsl(222 13% 5%);
+  --seed: hsl(222 8% 21%);
+  --glow: hsl(222 8% 34%);
+  --shaft: hsl(42 8% 87%);
+  --danger: hsl(222 13% 5%);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --surface: #17110c;
-    --surface-deep: #0b0805;
-    --card: #211810;
-    --ink: #f1e6d3;
-    --ink-soft: #b9a68c;
-    --line: #3d2f22;
-    --rust: #e58049;
-    --moss: #63b79e;
-    --lantern: #f2b84b;
-    --shaft: #0a0704;
-    --danger: #f07167;
+    --surface: hsl(222 8% 5%);
+    --surface-deep: hsl(222 8% 3%);
+    --card: hsl(222 8% 8%);
+    --line: hsl(222 8% 21%);
+    --ink: hsl(42 13% 92%);
+    --ink-soft: hsl(42 5% 66%);
+    --accent: hsl(42 21% 97%);
+    --seed: hsl(42 8% 79%);
+    --glow: hsl(42 21% 87%);
+    --shaft: hsl(222 8% 13%);
+    --danger: hsl(42 21% 97%);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --surface: #17110c;
-  --surface-deep: #0b0805;
-  --card: #211810;
-  --ink: #f1e6d3;
-  --ink-soft: #b9a68c;
-  --line: #3d2f22;
-  --rust: #e58049;
-  --moss: #63b79e;
-  --lantern: #f2b84b;
-  --shaft: #0a0704;
-  --danger: #f07167;
+  --surface: hsl(222 8% 5%);
+  --surface-deep: hsl(222 8% 3%);
+  --card: hsl(222 8% 8%);
+  --line: hsl(222 8% 21%);
+  --ink: hsl(42 13% 92%);
+  --ink-soft: hsl(42 5% 66%);
+  --accent: hsl(42 21% 97%);
+  --seed: hsl(42 8% 79%);
+  --glow: hsl(42 21% 87%);
+  --shaft: hsl(222 8% 13%);
+  --danger: hsl(42 21% 97%);
   color-scheme: dark;
 }
 
@@ -56,43 +58,38 @@
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-line: var(--line);
-  --color-rust: var(--rust);
-  --color-moss: var(--moss);
-  --color-lantern: var(--lantern);
+  --color-accent: var(--accent);
+  --color-seed: var(--seed);
+  --color-glow: var(--glow);
   --color-shaft: var(--shaft);
   --color-danger: var(--danger);
-  --font-display: var(--font-fraunces), Georgia, serif;
+  /* The tunnel is dark in both themes, so its colours are fixed. */
+  --color-pit: hsl(222 8% 3%);
+  --color-bone: hsl(42 13% 92%);
+  --color-bone-soft: hsl(42 5% 79%);
+  --font-display: var(--font-instrument), system-ui, sans-serif;
   --font-sans: var(--font-instrument), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
-/* The page gets darker the further down you scroll: soil strata. */
 body {
   background-color: var(--surface);
-  background-image: linear-gradient(
-    to bottom,
-    var(--surface) 0,
-    var(--surface) 28rem,
-    color-mix(in oklab, var(--surface) 70%, var(--surface-deep)) 60rem,
-    var(--surface-deep) 120rem
-  );
-  background-attachment: scroll;
   color: var(--ink);
   min-height: 100vh;
 }
 
-/* Faint horizontal strata lines behind everything. */
-.strata {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0 46px,
-    color-mix(in oklab, var(--line) 45%, transparent) 46px 47px
-  );
+.font-display {
+  letter-spacing: -0.03em;
+  font-weight: 500;
 }
 
 :focus-visible {
-  outline: 2px solid var(--rust);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.on-pit :focus-visible {
+  outline-color: hsl(42 13% 92%);
 }
 
 @media (prefers-reduced-motion: no-preference) {

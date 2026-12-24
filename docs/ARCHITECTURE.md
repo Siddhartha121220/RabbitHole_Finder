@@ -131,7 +131,7 @@ class LLMProvider(Protocol):
 - `TemplateProvider` — no LLM; builds the trail from the ranked article list and the first sentence of each lead. Used when `ANTHROPIC_API_KEY` is empty and in all tests.
 
 ## 7. Frontend
-Pages: `/` (input + results), `/hole/[id]` (detail + trail), `/map` (full map). Components: InterestInput (with autocomplete via `/seeds/search`), SurpriseSlider, RabbitHoleCard (DepthMeter, BridgePath, feedback buttons), TrailView (ordered steps with citations), MapView (deck.gl ScatterplotLayer, user seeds highlighted, hover tooltips). Must work at phone width. Light and dark theme. Loading and error states for every API call. Use the `frontend-design` skill if available for visual direction; aim for a distinctive "descending into a burrow" look, not a generic dashboard.
+Pages: `/` (input + results), `/hole/[id]` (detail + trail), `/map` (full map). Components: InterestInput (with autocomplete via `/seeds/search`), SurpriseSlider, RabbitHoleCard (DepthMeter, BridgePath, feedback buttons), TrailView (ordered steps with citations), MapView (deck.gl ScatterplotLayer, user seeds highlighted, hover tooltips). Must work at phone width. Light and dark theme. Loading and error states for every API call. Use the `frontend-design` skill if available for visual direction; aim for a distinctive "descending into a burrow" look, not a generic dashboard. *(After Phase 9: black, grey and off-white; `/hole/[id]` opens with Descent, a 3D flight through the trail, drawn by a small WebGL2 shader in Tunnel.)*
 
 ## 8. Observability
 - Structured JSON logs with request id and latency.

@@ -16,6 +16,7 @@ from rabbithole.api import schemas as s
 from rabbithole.api.services import Services
 from rabbithole.db.models import Article, Community, Feedback, RecommendationLog, Trail
 from rabbithole.embed.search import ArticleHit, search_articles
+from rabbithole.llm.provider import TemplateProvider
 from rabbithole.rag.trail import build_trail
 from rabbithole.recommend import ltr, ranker
 from rabbithole.recommend.candidates import bridge_path, candidates
@@ -26,7 +27,7 @@ log = logging.getLogger("rabbithole.api")
 router = APIRouter()
 HOLES: list[str | Enum] = ["rabbit holes"]
 # Bump when trail building changes, so cached trails from older logic are not served.
-TRAIL_CACHE_VERSION = "v:3"
+TRAIL_CACHE_VERSION = "v:4"
 
 
 def services(request: Request) -> Services:
@@ -221,8 +222,9 @@ def trail(community_id: int, body: s.TrailIn, request: Request, svc: Svc) -> s.T
     from the pages' own text); gentle -> deep over the community's best-known pages when no
     chain exists. An LLM rewrites captions only from retrieved passages; links always come
     from our article table. Cached per (community, seeds, interests, model)."""
+    llm = TemplateProvider() if body.quick else svc.llm
     client = request.client.host if request.client else "unknown"
-    if not request.app.state.trail_limiter.allow(client):
+    if not body.quick and not request.app.state.trail_limiter.allow(client):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too many trail requests")
     with Session(svc.engine) as db:
         c = _community(db, community_id)
@@ -235,7 +237,7 @@ def trail(community_id: int, body: s.TrailIn, request: Request, svc: Svc) -> s.T
             select(Trail.payload).where(
                 Trail.community_id == community_id,
                 Trail.seed_key == key,
-                Trail.model == svc.llm.name,
+                Trail.model == llm.name,
             )
         ).first()
         if cached is not None:
@@ -246,7 +248,7 @@ def trail(community_id: int, body: s.TrailIn, request: Request, svc: Svc) -> s.T
             body.interests,
             seed_ids,
             body.bridge_article_ids,
-            svc.llm,
+            llm,
             svc.encoder,
             svc.settings,
             svc.catalog,
@@ -275,7 +277,7 @@ def trail(community_id: int, body: s.TrailIn, request: Request, svc: Svc) -> s.T
                 Trail(
                     community_id=community_id,
                     seed_key=key,
-                    model=svc.llm.name,
+                    model=llm.name,
                     payload=out.model_dump(),
                 )
             )

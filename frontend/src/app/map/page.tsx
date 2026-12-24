@@ -37,22 +37,22 @@ function MapPage() {
       <h1 className="font-display text-3xl sm:text-4xl">The warren</h1>
       <p className="max-w-2xl text-ink-soft">
         Every rabbit hole, placed by what its articles are about. Brighter = deeper.
-        {search.interests.length > 0 && " Your interests glow green; your recommendations wear a rust ring."}
+        {search.interests.length > 0 && " Your interests are the glowing dots; your recommendations wear a white ring."}
       </p>
       {points.status === "error" && <ErrorBox error={points.error} onRetry={() => setRetry((r) => r + 1)} />}
       {recs.status === "error" && <ErrorBox error={recs.error} onRetry={() => setRetry((r) => r + 1)} />}
-      <div className="relative h-[70vh] min-h-[22rem] overflow-hidden rounded-lg border border-line bg-[#120d09]" data-testid="map">
+      <div className="relative h-[70vh] min-h-[22rem] overflow-hidden rounded-lg border border-line bg-pit" data-testid="map">
         {points.status === "done" ? (
           <MapView points={points.data} seeds={seeds} picked={picked} onSelect={(id) => router.push(`/hole/${id}${q}`)} />
         ) : (
           points.status === "loading" && <Loading label="unrolling the map…" />
         )}
       </div>
-      <ul className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-ink-soft" aria-label="Legend">
-        <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#5c4632] align-middle" />shallow</li>
-        <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#f2b84b] align-middle" />deep</li>
-        <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#63b79e] align-middle" />your interests</li>
-        <li><span className="mr-2 inline-block h-3 w-3 rounded-full border-2 border-[#e58049] align-middle" />recommended</li>
+      <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft" aria-label="Legend">
+        <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#46484e] align-middle" />shallow</li>
+        <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#cbc8c0] align-middle" />deep</li>
+        <li><span className="mr-2 inline-block h-3 w-3 rounded-full bg-white ring-4 ring-ink-soft/40 align-middle" />your interests</li>
+        <li><span className="mr-2 inline-block h-3 w-3 rounded-full border-2 border-ink align-middle" />recommended</li>
         <li>circle size = number of articles · drag to pan, scroll to zoom, click to open</li>
       </ul>
     </div>

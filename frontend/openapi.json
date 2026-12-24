@@ -800,6 +800,11 @@
       "type": "array",
       "maxItems": 10,
       "title": "Bridge Article Ids"
+     },
+     "quick": {
+      "type": "boolean",
+      "title": "Quick",
+      "default": false
      }
     },
     "type": "object",

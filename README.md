@@ -24,15 +24,15 @@ Most recommenders optimise for *more of the same*. This one optimises for **your
 <table>
 <tr>
 <td width="50%"><img src="reports/screens/02_results_light.png" alt="Five recommended rabbit holes with depth meters, bridge paths and top articles"></td>
-<td width="50%"><img src="reports/screens/03_trail_dark.png" alt="A rabbit hole's detail page with a gentle-to-deep reading trail, dark theme"></td>
+<td width="50%"><img src="reports/screens/03_trail_dark.png" alt="A rabbit hole's page: a 3D flight down the burrow, then the full trail, dark theme"></td>
 </tr>
 <tr>
-<td><img src="reports/screens/04_map_dark.png" alt="Map of all rabbit holes; your interests glow green, recommendations have a rust ring"></td>
+<td><img src="reports/screens/04_map_dark.png" alt="Map of all rabbit holes; your interests glow, recommendations have a white ring"></td>
 <td><img src="reports/screens/05_results_phone.png" alt="Results at phone width" width="45%"></td>
 </tr>
 </table>
 
-*Real screenshots against the DEV data (`reports/screens/`). Interests: Byzantine Empire, chess, mechanical keyboard.*
+*Real screenshots against the FULL data (`reports/screens/`). Interests: Byzantine Empire, chess, mechanical keyboard.*
 
 ## How it works
 
@@ -92,6 +92,8 @@ The score is a weighted mean of z-scores (expected depth counts double), turned 
 Retrieve the best chunks from the cluster's central articles, suggest a gentle-to-deep order, and have the LLM pick steps **only from the given article ids**. Code validates every step, attaches the URLs and falls back to a template trail if fewer than 5 steps survive. Without an API key the app runs entirely on the template trail.
 
 **Chain of links:** the trail starts where the reader enters the rabbit hole and follows real links readers click, preferring the most surprising, less-known next page whose link the page's own text explains. On 100 random FULL rabbit holes, 80% get a chain and 78% of hops are explained by an actual sentence from the pages (the old trail linked only 14% of consecutive steps). Code: `rag/chain.py`.
+
+**The descent:** a rabbit hole page opens with a 3D flight down the burrow that stops at each topic of the trail and plays like a video. It is drawn live by a small WebGL2 shader, with no 3D library.
 
 **Captions, free or paid:** set `OPENROUTER_API_KEY` in `.env` to use OpenRouter's free models (tried in the order of `OPENROUTER_MODEL`), or `ANTHROPIC_API_KEY` to use Claude. Free models can be slow (a first trail took about 90-140 s in testing) or rate-limited; then the quoted captions are shown. Finished trails are cached.
 

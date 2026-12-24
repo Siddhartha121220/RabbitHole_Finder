@@ -36,12 +36,12 @@ export function FeedbackButtons(props: { communityId: number; seedTitles: string
           onClick={() => send(o.rating)}
           disabled={sent !== null}
           aria-pressed={sent === o.rating}
-          className={`rounded-full border px-3 py-1 text-xs transition ${sent === o.rating ? "border-rust bg-rust text-card" : "border-line hover:border-rust disabled:opacity-40"}`}
+          className={`rounded-full border px-3 py-1 text-xs transition ${sent === o.rating ? "border-accent bg-accent text-card" : "border-line hover:border-accent disabled:opacity-40"}`}
         >
           <span aria-hidden>{o.emoji}</span> {o.label}
         </button>
       ))}
-      {sent && <span className="font-mono text-xs text-moss">noted, thanks</span>}
+      {sent && <span className="font-mono text-xs text-seed">noted, thanks</span>}
       {error && <span className="font-mono text-xs text-danger">couldn&apos;t save, try again</span>}
     </div>
   );

@@ -79,7 +79,11 @@ class TemplateProvider:
         self, request: TrailRequest, context: list[RetrievedChunk]
     ) -> tuple[TrailDraft, Usage]:
         steps = [
-            DraftStep(article_id=a.id, why=first_sentence(a.lead, max_chars=200) or a.title)
+            DraftStep(
+                article_id=a.id,
+                why=first_sentence(a.lead, max_chars=200)
+                or "One of the best-known pages in this rabbit hole.",
+            )
             for a in request.articles[:7]
         ]
         intro = f"A gentle way into {request.rabbit_hole}, most-read pages first."

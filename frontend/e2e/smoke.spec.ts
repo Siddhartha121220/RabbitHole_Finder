@@ -79,6 +79,18 @@ test("hole page shows the trail with real links", async ({ page }) => {
   await expect(steps.first().getByRole("link")).toHaveAttribute("href", /^https:\/\/en\.wikipedia\.org\/wiki\//);
 });
 
+test("the film plays, seeks and stops at each topic", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/hole/7?i=chess&s=0.50");
+  const film = page.getByTestId("descent");
+  await film.getByRole("button", { name: "Pause" }).click();
+  await film.getByRole("button", { name: "Next topic" }).click();
+  await expect(film.getByText("2 of 2")).toBeVisible();
+  await expect(film.getByRole("link", { name: "RMS Olympic" })).toBeVisible();
+  await film.getByRole("button", { name: "Play" }).click();
+  await expect(film.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
 test("map renders", async ({ page }) => {
   await mockApi(page);
   await page.goto("/map?i=chess");

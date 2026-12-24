@@ -70,6 +70,7 @@ class TrailIn(BaseModel):
     interests: list[str] = Field(default_factory=list, max_length=5)
     seed_titles: list[str] = Field(default_factory=list, max_length=10)  # left out of the trail
     bridge_article_ids: list[int] = Field(default_factory=list, max_length=10)
+    quick: bool = False  # skip the LLM: captions quoted from the pages, in well under a second
 
 
 class TrailStep(ArticleRef):

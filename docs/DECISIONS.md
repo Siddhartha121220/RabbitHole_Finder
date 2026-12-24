@@ -126,3 +126,9 @@ Newest last. Each entry: what we chose, what we rejected, why.
 - **Why:** the Anthropic account has no API credit, and the project should be testable for free.
 - **How:** one `OpenAICompatibleProvider` (standard library HTTP, same prompts, schema and validation as Claude), used when `OPENROUTER_API_KEY` is set. Any OpenAI-style endpoint works via `OPENROUTER_BASE_URL`. Failed or empty replies show the quoted captions and are not cached.
 - **Observed limits:** the first choice (`z-ai/glm-5.3:free`) was rate-limited upstream on the first try, hence a fallback list. Of three real requests: one 429, one empty reply after 138 s, one good trail after 88 s. Caption faithfulness has not been judged for these models.
+
+## Monochrome redesign and the 3D descent
+- **Palette by rule:** darks are tinted at hue 222, lights at the opposite hue 42 (180 degrees apart); lightness steps are Fibonacci numbers (3 5 8 13 21 34, and 100 minus those for lights). Large spacing uses the same series. Tokens live in `globals.css` and are named by role.
+- **The trail as a film:** `/hole/[id]` flies down a burrow and stops at each topic, with play, pause, seek, previous/next and full screen. It is rendered live from the trail, so it exists for every rabbit hole; a pre-rendered video would need one file per trail.
+- **No 3D library:** one ray-marched WebGL2 shader (`Tunnel.tsx`) plus HTML captions placed by the same path formula (`lib/burrow.ts`). Rejected three.js: a large dependency for one scene. Captions stay real text and links. The full trail is repeated as a list below, and the film does not autoplay under reduced motion.
+- **Two trail requests:** `quick: true` returns quoted captions without the LLM, so the film starts at once (one free-model request took 152 s and then failed). Written captions replace them if they arrive.

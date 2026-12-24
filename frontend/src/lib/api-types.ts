@@ -324,6 +324,11 @@ export interface components {
             seed_titles?: string[];
             /** Bridge Article Ids */
             bridge_article_ids?: number[];
+            /**
+             * Quick
+             * @default false
+             */
+            quick: boolean;
         };
         /** TrailOut */
         TrailOut: {

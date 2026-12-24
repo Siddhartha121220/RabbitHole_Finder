@@ -341,3 +341,9 @@ def test_template_trail_lists_members_only(client: TestClient) -> None:
     out = trail_with(client, FakeLLM(n_valid=0), bridge_article_ids=[0, 1])
     assert out["model"] == "template"
     assert {s["title"] for s in out["steps"]} <= {f"D{i}" for i in range(6, 13)}
+
+
+def test_quick_trail_never_calls_the_llm(client: TestClient) -> None:
+    llm = FakeLLM(n_valid=6)
+    out = trail_with(client, llm, interests=["d7"], quick=True)
+    assert out["model"] == "template" and out["steps"] and llm.seen == []
