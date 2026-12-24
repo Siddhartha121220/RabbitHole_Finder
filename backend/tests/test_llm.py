@@ -10,6 +10,7 @@ from rabbithole.config import get_settings
 from rabbithole.llm.provider import (
     AnthropicProvider,
     CandidateArticle,
+    OpenAICompatibleProvider,
     RetrievedChunk,
     TemplateProvider,
     TrailRequest,
@@ -110,5 +111,35 @@ def test_api_error_returns_empty_draft_so_the_trail_falls_back() -> None:
                     raise anthropic.APIConnectionError(request=httpx2.Request("POST", "http://x"))
 
     provider = AnthropicProvider(get_settings(), client=Broken())
+    draft, usage = provider.generate_trail(TrailRequest("c", [], []), [])
+    assert draft.steps == [] and "error" in usage.extra
+
+
+def test_openrouter_parses_fenced_json_and_survives_a_rate_limit() -> None:
+    reply = '```json\n{"intro":"i","steps":[{"article_id":1,"chunk_id":2,"why":"w"}]}\n```'
+
+    def ok(url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[str, Any]:
+        assert url.endswith("/chat/completions") and body["model"] == "m:free"
+        return {"choices": [{"message": {"content": reply}}], "usage": {"prompt_tokens": 9}}
+
+    def limited(url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[str, Any]:
+        return {"error": {"code": 429}}
+
+    request = TrailRequest("c", [], [])
+    draft, usage = OpenAICompatibleProvider("k", "m:free", "http://x/v1", ok).generate_trail(
+        request, []
+    )
+    assert draft.steps[0].article_id == 1 and usage.input_tokens == 9
+    draft, usage = OpenAICompatibleProvider("k", "m:free", "http://x/v1", limited).generate_trail(
+        request, []
+    )
+    assert draft.steps == [] and "error" in usage.extra
+
+
+def test_openrouter_empty_reply_is_an_error_not_a_crash() -> None:
+    def empty(url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[str, Any]:
+        return {"choices": [{"message": {"content": None}}]}
+
+    provider = OpenAICompatibleProvider("k", "m:free", "http://x/v1", empty)
     draft, usage = provider.generate_trail(TrailRequest("c", [], []), [])
     assert draft.steps == [] and "error" in usage.extra

@@ -16,6 +16,13 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://rabbit:rabbit@localhost:5432/rabbithole"
     anthropic_api_key: SecretStr | None = None
     llm_model: str = "claude-haiku-5-5"
+    # Any OpenAI-compatible chat API; with a key set it is used instead of Anthropic.
+    openrouter_api_key: SecretStr | None = None
+    # Comma-separated, tried in order: free models are often rate-limited (OpenRouter allows 3).
+    openrouter_model: str = (
+        "z-ai/glm-5.3:free,nvidia/nemotron-3.5-super-vl:free,prime-intellect/intellect-4:free"
+    )
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
     judge_model: str = "claude-opus-5-5"  # LLM-as-judge for trail faithfulness
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_dim: int = 384  # must match the model; checked when embedding

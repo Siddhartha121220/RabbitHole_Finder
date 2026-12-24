@@ -6,6 +6,9 @@ ids chosen from them. URLs are never shown to it and never taken from it.
 
 import json
 import logging
+import urllib.error
+import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -230,8 +233,74 @@ class AnthropicProvider:
             return TrailDraft(steps=[]), usage
 
 
+Post = Callable[[str, dict[str, str], dict[str, Any]], dict[str, Any]]
+
+
+def http_post(url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[str, Any]:
+    request = urllib.request.Request(url, json.dumps(body).encode(), headers)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)
+
+
+class OpenAICompatibleProvider:
+    """OpenRouter (free models) or any other OpenAI-style /chat/completions endpoint.
+    Same prompts, JSON schema and validation as the Claude provider."""
+
+    def __init__(self, key: str, model: str, base_url: str, post: Post = http_post) -> None:
+        self.models = [m.strip() for m in model.split(",")]
+        self.name = self.models[0]  # cache key; Usage.model records who actually answered
+        self.url = f"{base_url.rstrip('/')}/chat/completions"
+        self.headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        self.post = post
+
+    def generate_trail(
+        self, request: TrailRequest, context: list[RetrievedChunk]
+    ) -> tuple[TrailDraft, Usage]:
+        body = {
+            "model": self.models[0],
+            # "models" is OpenRouter's fallback list; left out for other endpoints.
+            **({"models": self.models} if len(self.models) > 1 else {}),
+            "max_tokens": 8000,  # reasoning models spend part of this before answering
+            "messages": [
+                {"role": "system", "content": CHAIN_SYSTEM if request.chain else TRAIL_SYSTEM},
+                {"role": "user", "content": trail_prompt(request, context)},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "trail", "strict": True, "schema": TRAIL_SCHEMA},
+            },
+        }
+        if "openrouter.ai" in self.url:
+            body["reasoning"] = {"effort": "low"}  # captions need little thought; wait less
+        try:
+            data = self.post(self.url, self.headers, body)
+            content: str | None = data["choices"][0]["message"]["content"]
+            if not content:  # a reasoning model that spent every token thinking
+                raise ValueError(f"empty reply from {data.get('model')}")
+        # HTTP errors (daily limit, bad key), timeouts, or an error body with status 200.
+        except (OSError, ValueError, KeyError, IndexError) as exc:
+            detail = str(exc)
+            if isinstance(exc, urllib.error.HTTPError):
+                detail = f"{exc}: {exc.read().decode(errors='replace')[:300]}"
+            log.warning("LLM call failed: %s", detail)
+            return TrailDraft(steps=[]), Usage(self.name, extra={"error": detail})
+        tokens = data.get("usage") or {}
+        usage = Usage(self.name, tokens.get("prompt_tokens", 0), tokens.get("completion_tokens", 0))
+        text = content.strip().removeprefix("```json").removeprefix("```").removesuffix("```")
+        try:
+            return TrailDraft.model_validate_json(text), usage
+        except ValidationError:
+            log.warning("trail draft failed validation: %s", text[:200])
+            return TrailDraft(steps=[]), usage
+
+
 def make_provider(settings: Settings) -> LLMProvider:
-    """Anthropic if a key is configured, otherwise the template trail."""
+    """OpenRouter if its key is set, else Anthropic, else the template trail."""
+    free = settings.openrouter_api_key
+    if free and free.get_secret_value():
+        return OpenAICompatibleProvider(
+            free.get_secret_value(), settings.openrouter_model, settings.openrouter_base_url
+        )
     if settings.anthropic_api_key and settings.anthropic_api_key.get_secret_value():
         return AnthropicProvider(settings)
     return TemplateProvider()

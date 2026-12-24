@@ -1,3 +1,4 @@
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -10,6 +11,9 @@ from rabbithole.db import loader, session
 from rabbithole.ingest.clickstream import parse
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+# Tests never call a real LLM, whatever keys the developer's .env holds.
+os.environ["OPENROUTER_API_KEY"] = os.environ["ANTHROPIC_API_KEY"] = ""
 
 
 @pytest.fixture(scope="session")
